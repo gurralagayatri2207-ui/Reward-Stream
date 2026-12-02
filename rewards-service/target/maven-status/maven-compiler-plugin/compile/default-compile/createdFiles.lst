@@ -1,0 +1,14 @@
+com\rewardstream\rewards\repository\LedgerRepository.class
+com\rewardstream\rewards\domain\LedgerEntryType.class
+com\rewardstream\rewards\RewardsApplication.class
+com\rewardstream\rewards\entity\TransactionProjectionEntity.class
+com\rewardstream\rewards\rules\CategoryMapper.class
+com\rewardstream\rewards\entity\LedgerEntryEntity.class
+com\rewardstream\rewards\repository\RewardRuleRepository.class
+com\rewardstream\rewards\rules\RewardCategory.class
+com\rewardstream\rewards\entity\RewardRuleEntity.class
+com\rewardstream\rewards\rules\RewardRule.class
+com\rewardstream\rewards\repository\TransactionProjectionRepository.class
+com\rewardstream\rewards\rules\CategoryMapper$Mapping.class
+com\rewardstream\rewards\rules\RewardCalculator$Result.class
+com\rewardstream\rewards\rules\RewardCalculator.class

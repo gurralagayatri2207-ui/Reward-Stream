@@ -1,0 +1,6 @@
+com\rewardstream\rewards\RewardsApplicationIT.class
+com\rewardstream\rewards\rules\RewardCalculatorTest.class
+com\rewardstream\rewards\repository\RewardsPersistenceIT.class
+com\rewardstream\rewards\PostgresTestcontainersConfig.class
+com\rewardstream\rewards\ledger\LedgerEntryTest.class
+com\rewardstream\rewards\rules\SmokeCheck.class
