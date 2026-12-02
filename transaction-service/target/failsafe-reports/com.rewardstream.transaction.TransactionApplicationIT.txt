@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.rewardstream.transaction.TransactionApplicationIT
+-------------------------------------------------------------------------------
+Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.902 s -- in com.rewardstream.transaction.TransactionApplicationIT

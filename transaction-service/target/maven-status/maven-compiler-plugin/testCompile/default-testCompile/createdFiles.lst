@@ -1,0 +1,4 @@
+com\rewardstream\transaction\domain\TransactionStatusTest.class
+com\rewardstream\transaction\repository\TransactionPersistenceIT.class
+com\rewardstream\transaction\TransactionApplicationIT.class
+com\rewardstream\transaction\PostgresTestcontainersConfig.class

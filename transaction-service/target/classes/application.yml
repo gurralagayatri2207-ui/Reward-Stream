@@ -1,0 +1,15 @@
+# All connection settings come from the environment (see .env.example). No secrets in this file.
+spring:
+  application:
+    name: transaction-service
+  datasource:
+    url: ${TRANSACTIONS_DB_URL:jdbc:postgresql://localhost:5432/transactions}
+    username: ${POSTGRES_USER:rewardstream}
+    password: ${POSTGRES_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate   # Flyway owns the schema; Hibernate only checks entities match it.
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
