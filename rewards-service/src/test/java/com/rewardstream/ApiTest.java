@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
 import java.util.concurrent.*;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -42,6 +44,40 @@ class ApiTest {
     @Autowired Stores stores;
     @Autowired ObjectMapper mapper;
     @Autowired Security security;
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void missingEarnMustNotBeAcknowledged(boolean existingReceipt) throws Exception {
+        var source = stores.tx();
+        var rewards = stores.rw();
+        String name = "member" + UUID.randomUUID();
+        register(name);
+        String customer = source.queryForObject("select customer_id from accounts where username=?",String.class,name);
+        var admin = "Bearer " + mapper.readTree(submit("login",null,null,
+                Map.of("username","admin","password",password),200)).get("token").asText();
+        String receipt = submit("admin/transactions",admin,name,Map.of("customerId",customer,"amount","100.00",
+                "merchant","Market","category","GROCERY","externalTransactionId",name),200);
+        String id = mapper.readTree(receipt).get("id").asText();
+        UUID event = source.queryForObject("select id from outbox_events where aggregate_id=?",UUID.class,id);
+        var time = source.queryForObject("select occurred_at from transactions where id=?",
+                java.time.OffsetDateTime.class,UUID.fromString(id));
+        // A legacy projection alone cannot establish whether the 200-point earn was posted.
+        rewards.update("""
+                insert into transaction_projections(transaction_id,customer_id,amount,category,occurred_at,status)
+                values (?,?,100.00,'GROCERY',?,'PROCESSED')
+                """,id,customer,time);
+        if (existingReceipt)
+            rewards.update("insert into processed_events(event_id,event_type) values (?,'PURCHASE')",event);
+        assertTrue(delivery.next());
+        assertAll(
+                () -> assertEquals("DEAD",source.queryForObject(
+                        "select status from outbox_events where id=?",String.class,event)),
+                () -> assertEquals("FAILED",source.queryForObject(
+                        "select status from transactions where id=?",String.class,UUID.fromString(id))),
+                () -> assertEquals(0,History.balance(rewards,customer)),
+                () -> assertEquals(existingReceipt ? 1 : 0,rewards.queryForObject(
+                        "select count(*) from processed_events where event_id=?",Integer.class,event)));
+    }
 
     @Test
     void foreign_key_requires_known_customer() {
@@ -227,6 +263,14 @@ class ApiTest {
         assertTrue(delivery.next());
         assertEquals("PUBLISHED",db.queryForObject("select status from outbox_events where id=?",String.class,event));
         assertEquals(0,History.balance(rewards,customer));
+        assertEquals("ZERO_POINTS",rewards.queryForObject(
+                "select status from transaction_projections where transaction_id=?",String.class,id));
+        db.update("update transactions set status='PENDING_REWARDS' where id=?",UUID.fromString(id));
+        db.update("update outbox_events set status='PENDING',available_at=now() where id=?",event);
+        assertTrue(delivery.next());
+        assertEquals("PUBLISHED",db.queryForObject("select status from outbox_events where id=?",String.class,event));
+        assertEquals(0,rewards.queryForObject(
+                "select count(*) from reward_ledger where transaction_id=?",Integer.class,id));
     }
 
     @Test

@@ -39,13 +39,10 @@ class Delivery {
                         """,(r,n) -> new Purchase(r.getString(1),r.getBigDecimal(2),
                         RewardCategory.valueOf(r.getString(3)),r.getObject(4,OffsetDateTime.class),r.getString(5)),
                         UUID.fromString(event.aggregate()));
-                // Only pending purchases may originate a credit. A replay after source
-                // acknowledgment can safely finish without creating another reward.
-                switch (purchase.status()) {
-                    case "PENDING_REWARDS" -> rw.atomic.executeWithoutResult(t -> credit(event,purchase));
-                    case "REWARDS_CREDITED" -> { }
-                    default -> throw new IllegalStateException("Purchase is not eligible for credit");
-                }
+                if (!"PENDING_REWARDS".equals(purchase.status()) && !"REWARDS_CREDITED".equals(purchase.status()))
+                    throw new IllegalStateException("Purchase is not eligible for credit");
+                // Even an already-credited source must pass the same durable outcome check.
+                rw.atomic.executeWithoutResult(t -> credit(event,purchase));
                 tx.update("update outbox_events set status='PUBLISHED',published_at=now() where id=?",event.id());
                 tx.update("""
                         update transactions set status='REWARDS_CREDITED',version=version+1,updated_at=now()
@@ -53,9 +50,11 @@ class Delivery {
                         """,UUID.fromString(event.aggregate()));
             } catch (RuntimeException failure) {
                 s.rollbackToSavepoint(savepoint);
-                boolean dead = event.attempts() >= 4;
+                // A retry cannot establish a missing historical entitlement. Leave the
+                // evidence intact and send it directly to the existing reconciliation queue.
+                boolean dead = failure instanceof ReconciliationRequired || event.attempts() >= 4;
                 tx.update("""
-                        update outbox_events set attempts=attempts+1,status=?,
+                        update outbox_events set attempts=attempts+1,status=?,published_at=null,
                         available_at=now()+power(2,least(attempts,8))*interval '1 second' where id=?
                         """,dead ? "DEAD" : "PENDING",event.id());
                 if (dead && "PURCHASE".equals(event.type()))
@@ -70,26 +69,61 @@ class Delivery {
         });
     }
 
+    private static final class ReconciliationRequired extends RuntimeException {}
+
     private void credit(Event event, Purchase p) {
         rw.serialize(p.customer());
-        if (rw.update("insert into processed_events(event_id,event_type) values (?,?) on conflict do nothing",
-                event.id(),event.type()) == 0) return;
-        if (rw.update("""
-                insert into transaction_projections(transaction_id,customer_id,amount,category,occurred_at,status)
-                values (?,?,?,?,?,'PROCESSED') on conflict do nothing
-                """,event.aggregate(),p.customer(),p.amount(),p.category().name(),p.time()) == 0) return;
+        boolean newEvent = rw.update("""
+                insert into processed_events(event_id,event_type) values (?,?) on conflict (event_id) do nothing
+                """,event.id(),event.type()) == 1;
+        if (!newEvent && !event.type().equals(rw.queryForObject(
+                "select event_type from processed_events where event_id=?",String.class,event.id())))
+            throw new ReconciliationRequired();
+
+        var result = calculate(p);
+        // PROCESSED alone is ambiguous on old rows. Positive outcomes require the
+        // immutable earn. Only a fresh zero calculation may write ZERO_POINTS.
+        String status = result.points() == 0 ? "ZERO_POINTS" : "PROCESSED";
+        if (newEvent && "PENDING_REWARDS".equals(p.status())) {
+            boolean newProjection = rw.update("""
+                    insert into transaction_projections(transaction_id,customer_id,amount,category,occurred_at,status)
+                    values (?,?,?,?,?,?) on conflict (transaction_id) do nothing
+                    """,event.aggregate(),p.customer(),p.amount(),p.category().name(),p.time(),status) == 1;
+            if (newProjection && result.points() > 0)
+                rw.update("""
+                        insert into reward_ledger(customer_id,entry_type,points,transaction_id,rule_id)
+                        values (?,'EARN',?,?,?)
+                        """,p.customer(),result.points(),event.aggregate(),result.rule().id());
+        }
+        verifyOutcome(event.aggregate(),p,status,result);
+    }
+
+    private void verifyOutcome(String id, Purchase p, String status, RewardCalculator.Result result) {
+        // Recalculation can veto an inconsistent replay, never authorize a historical
+        // top-up. Throwing rolls back any new receipt before the source handles failure.
+        var verified = rw.queryForList("""
+                select p.transaction_id from transaction_projections p
+                left join reward_ledger e on e.transaction_id=p.transaction_id and e.entry_type='EARN'
+                where p.transaction_id=? and p.customer_id=? and p.amount=? and p.category=?
+                  and p.occurred_at=? and p.status=?
+                  and ((? = 0 and e.id is null)
+                       or (e.customer_id=p.customer_id and e.points=? and e.rule_id=?))
+                  and not exists (select 1 from reward_ledger r
+                                  where r.transaction_id=p.transaction_id and r.entry_type='REFUND_REVERSAL')
+                for update of p
+                """,String.class,id,p.customer(),p.amount(),p.category().name(),p.time(),status,
+                result.points(),result.points(),result.rule().id());
+        if (verified.size() != 1) throw new ReconciliationRequired();
+    }
+
+    private RewardCalculator.Result calculate(Purchase p) {
         var rules = rw.query("""
                 select id,category,points_per_usd,effective_from,effective_to from reward_rules
                 where category in (?,'OTHER') and effective_from<=? and (effective_to is null or effective_to>?)
                 """,(r,n) -> new RewardRule(r.getLong(1),RewardCategory.valueOf(r.getString(2)),
                 r.getBigDecimal(3),r.getTimestamp(4).toInstant(),
                 r.getTimestamp(5)==null ? null : r.getTimestamp(5).toInstant()),p.category().name(),p.time(),p.time());
-        var result = RewardCalculator.calculate(p.amount(),p.category(),p.time().toInstant(),rules);
-        if (result.points() > 0)
-            rw.update("""
-                    insert into reward_ledger(customer_id,entry_type,points,transaction_id,rule_id)
-                    values (?,'EARN',?,?,?)
-                    """,p.customer(),result.points(),event.aggregate(),result.rule().id());
+        return RewardCalculator.calculate(p.amount(),p.category(),p.time().toInstant(),rules);
     }
 }
 
