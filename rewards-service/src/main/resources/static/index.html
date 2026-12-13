@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RewardStream · Rewards</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header><strong><span>◈</span> RewardStream</strong><button id="logout" hidden>Sign out</button></header>
+<main>
+<p id="notice" role="status"></p>
+<section id="auth">
+<div><small>REWARDSTREAM / MEMBER PORTAL</small><h1>Every point<br>accounted for.</h1>
+<p>Track purchases, check your balance and redeem your points.</p></div>
+<form id="login">
+<h2>Sign in</h2>
+<label>Username<input name="username" autocomplete="username" pattern="[a-z][a-z0-9_.\-]{2,63}" title="3–64 lowercase letters, numbers, dots, underscores or hyphens. Start with a letter." required></label>
+<label id="profile" hidden>Display name<input name="displayName" maxlength="120" disabled></label>
+<label>Password<input type="password" name="password" autocomplete="current-password" minlength="12" maxlength="72" required></label>
+<button>Sign in</button><button id="toggle" type="button">Create an account</button>
+</form>
+</section>
+<section id="member" hidden>
+<small id="identity"></small>
+<div class="grid">
+<article><small>AVAILABLE POINTS</small><h1 id="points">—</h1><p id="customer"></p></article>
+<form id="redeem"><h2>Redeem points</h2>
+<label>Points<input name="points" type="number" min="1" max="9007199254740991" required></label>
+<button>Redeem</button></form>
+</div>
+<div class="bar"><h2>Activity</h2><button id="refresh">Refresh</button></div>
+<div class="bar"><select id="history" aria-label="History"><option value="transactions">Purchases</option><option value="rewards/ledger">Point activity</option><option value="redemptions">Redemptions</option></select>
+<select id="sort" aria-label="Order"><option value="desc">Newest first</option><option value="asc">Oldest first</option></select></div>
+<ul id="rows"></ul>
+<div class="bar"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</section>
+<section id="admin" hidden>
+<h1>Record purchase</h1>
+<form id="purchase">
+<label>Customer ID<input name="customerId" required></label>
+<label>External reference<input name="externalTransactionId" maxlength="100" required></label>
+<label>Merchant<input name="merchant" maxlength="200" required></label>
+<label>Amount (USD)<input name="amount" type="number" min=".01" step=".01" required></label>
+<label>Category<select name="category"><option>GROCERY</option><option>DINING</option><option>TRAVEL</option><option>FUEL</option><option>OTHER</option></select></label>
+<button>Submit purchase</button>
+</form>
+</section>
+</main></body></html>

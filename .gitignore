@@ -1,0 +1,14 @@
+target/
+node_modules/
+dist/
+.env
+*.log
+__pycache__/
+.pytest_cache/
+.venv/
+*.egg-info/
+data/raw/
+fraudTrain.csv
+fraudTest.csv
+.idea/
+.vscode/

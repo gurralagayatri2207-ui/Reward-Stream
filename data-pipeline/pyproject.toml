@@ -1,0 +1,13 @@
+[project]
+name = "rewardstream-data"
+version = "0.1.0"
+description = "Preprocessing and replay tooling for RewardStream"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

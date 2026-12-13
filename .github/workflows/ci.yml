@@ -1,0 +1,23 @@
+name: RewardStream
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: make test-domain
+      - run: python -m pip install 'pytest>=8'
+      - run: make test-pipeline
+      - run: mvn -B verify
+      - run: node --check rewards-service/src/main/resources/static/app.js
+      - run: docker compose --env-file .env.example --profile app config --quiet
