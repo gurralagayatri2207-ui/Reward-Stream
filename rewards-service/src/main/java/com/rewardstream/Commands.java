@@ -17,8 +17,10 @@ class Commands {
     private final Stores stores;
     Commands(Stores stores) { this.stores = stores; }
 
-    record Purchase(@NotNull UUID customerId, @NotBlank @Size(max=100) String externalTransactionId,
-                    @NotBlank @Size(max=200) String merchant, @NotNull RewardCategory category,
+    record Purchase(@NotNull UUID customerId,
+                    @NotBlank @Size(max=100) @Pattern(regexp="[^\\x00]*") String externalTransactionId,
+                    @NotBlank @Size(max=200) @Pattern(regexp="[^\\x00]*") String merchant,
+                    @NotNull RewardCategory category,
                     @NotNull @Positive @Digits(integer=12,fraction=2) BigDecimal amount) {}
     record Debit(@Positive long points) {}
     record Receipt(UUID id) {}

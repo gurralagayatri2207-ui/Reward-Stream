@@ -32,9 +32,9 @@ class Accounts {
 
     record Registration(@NotNull @Pattern(regexp=USER) String username,
                         @NotBlank @Size(max=72) String password,
-                        @NotBlank @Size(max=120) String displayName) {}
+                        @NotBlank @Size(max=120) @Pattern(regexp="[^\\x00]*") String displayName) {}
     record Login(@NotNull @Pattern(regexp=USER) String username, @NotBlank @Size(max=72) String password) {}
-    record Profile(@NotBlank @Size(max=120) String displayName) {}
+    record Profile(@NotBlank @Size(max=120) @Pattern(regexp="[^\\x00]*") String displayName) {}
 
     private static void validatePassword(String password) {
         if (password.isBlank() || password.length() < 12 ||

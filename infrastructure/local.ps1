@@ -17,18 +17,14 @@ if (-not (Test-Path -LiteralPath .env)) {
         $rng.Dispose()
     }
 }
-$maven = Get-Command mvn.cmd -ErrorAction SilentlyContinue
-if ($maven) {
-    $executable = $maven.Source
-} else {
-    $executable = "$HOME\.m2\tools\apache-maven-3.9.16\bin\mvn.cmd"
-    if (-not (Test-Path -LiteralPath $executable)) { throw 'Install Maven 3.9 on PATH' }
-}
+$executable = Join-Path $PSScriptRoot '..\mvnw.cmd'
+if (-not (Test-Path -LiteralPath $executable)) { throw 'Maven wrapper missing' }
 # Windows PowerShell can turn redirected native warnings into terminating errors.
 # Check native exit codes explicitly for both commands.
 $ErrorActionPreference = 'Continue'
 & $executable '-Djavax.net.ssl.trustStoreType=Windows-ROOT' '-Djavax.net.ssl.trustStore=NONE' verify
 if ($LASTEXITCODE -ne 0) { throw 'Maven verification failed' }
+if (-not (Get-Command docker.exe -ErrorAction SilentlyContinue)) { throw 'Install Docker Desktop' }
 docker compose --profile app up -d --wait
 if ($LASTEXITCODE -ne 0) { throw 'Compose startup failed' }
 Write-Host 'RewardStream is ready on the configured APP_PORT (default 8080).'

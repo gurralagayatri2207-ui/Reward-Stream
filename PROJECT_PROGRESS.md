@@ -1,5 +1,17 @@
 # RewardStream verification · 2026-12-13
 
+## Final branch audit
+
+See [findings and remaining risks](docs/final-audit.md) and the [committed file comparison](docs/branch-diff.md). The latest checks supersede the initial build results below.
+
+- Confirmed remote branch tips and compared all 70 changed paths. The staged wrappers match origin/main. No remote writes.
+- Before fixes, three new assertions failed for a stale refund event, a signed JWT without exp and a display name containing NUL. The direct foreign-key regression already passed.
+- After fixes, `.\mvnw.cmd clean verify` passed 19 tests with zero failures, errors or skips on JDK 21 and Maven 3.9.16. Both PostgreSQL 16 containers applied V1 and V2. The separate ApiTest invocation passed all 10 tests. The packaged jar contains Tomcat 10.1.62.
+- The Windows launcher passed in an isolated copy using alternate loopback ports. Health returned UP and the headless Chromium flow passed. Temporary Docker resources and generated credentials were removed.
+- Pytest passed 14 checks and javac with SmokeCheck passed 12. JavaScript syntax and Compose configuration passed. This host has no standalone Make or Maven command on PATH. Used PowerShell equivalents and the restored wrapper. GitHub-hosted CI, manual recovery and populated database upgrades remain unverified.
+
+## Initial build record
+
 The initial assessment is in [docs/gap-report.md](docs/gap-report.md). The local worktree had no Git history available as a baseline. Source changes remain local.
 
 ## Checks executed

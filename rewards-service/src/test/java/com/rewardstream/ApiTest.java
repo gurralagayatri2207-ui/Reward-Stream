@@ -16,7 +16,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.*;
 
 @SpringBootTest(properties="worker.enabled=false")
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @Testcontainers
 class ApiTest {
     static final String password = UUID.randomUUID().toString();
@@ -41,6 +41,89 @@ class ApiTest {
     @Autowired Delivery delivery;
     @Autowired Stores stores;
     @Autowired ObjectMapper mapper;
+    @Autowired Security security;
+
+    @Test
+    void foreign_key_requires_known_customer() {
+        var db = stores.tx();
+        var merchant = UUID.randomUUID().toString();
+        db.update("insert into merchants(id,name) values (?,?)",merchant,"Fixture");
+        var failure = assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> db.update("""
+                        insert into transactions(id,external_transaction_id,customer_id,merchant_id,amount,category,occurred_at,status)
+                        values (gen_random_uuid(),?,?,?,1.00,'OTHER',now(),'ACCEPTED')
+                        """,UUID.randomUUID().toString(),UUID.randomUUID().toString(),merchant));
+        var cause = assertInstanceOf(org.postgresql.util.PSQLException.class,failure.getMostSpecificCause());
+        assertEquals("23503",cause.getSQLState());
+        assertEquals("transactions_customer_id_fkey",cause.getServerErrorMessage().getConstraint());
+    }
+
+    @Test
+    void redemptionLedgerRequiresMatchingOwner() {
+        var db = stores.rw();
+        var redemption = UUID.randomUUID();
+        db.update("insert into redemptions(id,customer_id,points,idempotency_key) values (?,?,1,?)",
+                redemption,UUID.randomUUID().toString(),"fixture");
+        var failure = assertThrows(org.springframework.dao.DataIntegrityViolationException.class,
+                () -> db.update("insert into reward_ledger(customer_id,entry_type,points,redemption_id) values (?,'REDEEM',-1,?)",
+                        UUID.randomUUID().toString(),redemption));
+        var cause = assertInstanceOf(org.postgresql.util.PSQLException.class,failure.getMostSpecificCause());
+        assertEquals("23503",cause.getSQLState());
+        assertEquals("reward_ledger_redemption_id_customer_id_fkey",cause.getServerErrorMessage().getConstraint());
+    }
+
+    @Test
+    void staleEventCannotCreditRefundedPurchase() {
+        var db = stores.tx();
+        String customer = UUID.randomUUID().toString();
+        UUID id = UUID.randomUUID();
+        db.update("insert into customers(id,display_name) values (?,?)",customer,"Fixture");
+        db.update("insert into merchants(id,name) values (?,?)",customer,"Fixture");
+        db.update("""
+                insert into transactions(id,external_transaction_id,customer_id,merchant_id,amount,category,occurred_at,status)
+                values (?,?,?,?,10,'OTHER',now(),'REFUNDED')
+                """,id,id.toString(),customer,customer);
+        db.update("insert into outbox_events(id,aggregate_id,event_type,payload) values (?,?,'PURCHASE','{}')",
+                id,id.toString());
+        try {
+            assertTrue(delivery.next());
+            assertEquals(0,History.balance(stores.rw(),customer));
+            assertNotEquals("PUBLISHED",db.queryForObject("select status from outbox_events where id=?",String.class,id));
+        } finally {
+            db.update("delete from outbox_events where id=?",id);
+        }
+    }
+
+    @Test
+    void rejectsSignedAdminTokenWithoutExpiry() throws Exception {
+        var claims = org.springframework.security.oauth2.jwt.JwtClaimsSet.builder()
+                .issuer(Security.ISSUER).subject(UUID.randomUUID().toString()).claim("scope","ADMIN").build();
+        var header = org.springframework.security.oauth2.jwt.JwsHeader.with(
+                org.springframework.security.oauth2.jose.jws.MacAlgorithm.HS256).build();
+        var token = security.encoder.encode(org.springframework.security.oauth2.jwt.JwtEncoderParameters
+                .from(header,claims)).getTokenValue();
+        mvc.perform(get("/api/admin/customers").header("Authorization","Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void invalidProfileTextIsClientError() throws Exception {
+        submit("register",null,null,Map.of("username","badname","password",password,"displayName","abc\0xyz"),400);
+    }
+
+    @Test
+    void roleAndInputBoundaries() throws Exception {
+        var member = register("member");
+        var admin = "Bearer " + mapper.readTree(submit("login",null,null,
+                Map.of("username","admin","password",password),200)).get("token").asText();
+        submit("admin/transactions",member,"blocked",Map.of(),403);
+        submit("redemptions",admin,"blocked",Map.of("points",1),403);
+        submit("redemptions",member,null,Map.of("points",1),400);
+        submit("redemptions",member,"bad",Map.of("points",1.5),400);
+        submit("register",null,null,Map.of("username","extra","password",password,"displayName","extra","role","ADMIN"),400);
+        mvc.perform(get("/api/transactions?size=101").header("Authorization",member))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").exists());
+    }
 
     String submit(String path,String token,String key,Object body,int status) throws Exception {
         var request = post("/api/"+path).contentType("application/json").content(mapper.writeValueAsBytes(body));
@@ -89,6 +172,12 @@ class ApiTest {
         mvc.perform(get("/api/transactions?size=1&status=PENDING_REWARDS").header("Authorization",token))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id));
         assertTrue(delivery.next());
+        // Simulate the source rollback after the rewards commit, including purchase status.
+        stores.tx().update("update transactions set status='PENDING_REWARDS' where id=?",UUID.fromString(id));
+        stores.tx().update("update outbox_events set status='PENDING' where aggregate_id=?",id);
+        assertTrue(delivery.next());
+        assertEquals("REWARDS_CREDITED",stores.tx().queryForObject(
+                "select status from transactions where id=?",String.class,UUID.fromString(id)));
         stores.tx().update("update outbox_events set status='PENDING' where aggregate_id=?",id);
         assertTrue(delivery.next());
         assertFalse(delivery.next());

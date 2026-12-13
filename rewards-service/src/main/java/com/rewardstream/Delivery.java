@@ -19,7 +19,7 @@ class Delivery {
     }
 
     record Event(UUID id, String aggregate, String type, int attempts) {}
-    record Purchase(String customer, BigDecimal amount, RewardCategory category, OffsetDateTime time) {}
+    record Purchase(String customer, BigDecimal amount, RewardCategory category, OffsetDateTime time, String status) {}
 
     boolean next() {
         return tx.atomic.execute(s -> {
@@ -35,11 +35,17 @@ class Delivery {
             try {
                 if (!"PURCHASE".equals(event.type())) throw new IllegalStateException();
                 var purchase = tx.queryForObject("""
-                        select customer_id,amount,category,occurred_at from transactions where id=?
+                        select customer_id,amount,category,occurred_at,status from transactions where id=? for update
                         """,(r,n) -> new Purchase(r.getString(1),r.getBigDecimal(2),
-                        RewardCategory.valueOf(r.getString(3)),r.getObject(4,OffsetDateTime.class)),
+                        RewardCategory.valueOf(r.getString(3)),r.getObject(4,OffsetDateTime.class),r.getString(5)),
                         UUID.fromString(event.aggregate()));
-                rw.atomic.executeWithoutResult(t -> credit(event,purchase));
+                // Only pending purchases may originate a credit. A replay after source
+                // acknowledgment can safely finish without creating another reward.
+                switch (purchase.status()) {
+                    case "PENDING_REWARDS" -> rw.atomic.executeWithoutResult(t -> credit(event,purchase));
+                    case "REWARDS_CREDITED" -> { }
+                    default -> throw new IllegalStateException("Purchase is not eligible for credit");
+                }
                 tx.update("update outbox_events set status='PUBLISHED',published_at=now() where id=?",event.id());
                 tx.update("""
                         update transactions set status='REWARDS_CREDITED',version=version+1,updated_at=now()

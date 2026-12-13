@@ -1,0 +1,76 @@
+# Committed tree comparison
+
+From origin/main at 37a523d to backup at 5972979. The branches have separate roots. Counts exclude staged wrapper restoration and subsequent audit edits. The three wrapper files in the index match origin/main.
+
+| Added lines | Removed lines | Path |
+|---:|---:|---|
+| 2 | 1 | `.env.example` |
+| 0 | 5 | `.gitattributes` |
+| 23 | 0 | `.github/workflows/ci.yml` |
+| 0 | 4 | `.mvn/wrapper/maven-wrapper.properties` |
+| 1 | 2 | `AGENTS.md` |
+| 1 | 11 | `CHANGELOG.md` |
+| 5 | 8 | `Makefile` |
+| 18 | 73 | `PROJECT_PROGRESS.md` |
+| 78 | 80 | `README.md` |
+| 0 | 1397 | `SPEC.md` |
+| 27 | 3 | `compose.yaml` |
+| 2 | 2 | `data-pipeline/src/rewardstream_data/pseudonymize.py` |
+| 4 | 1 | `data-pipeline/tests/test_pipeline.py` |
+| 21 | 0 | `docs/gap-report.md` |
+| 53 | 0 | `docs/testing/browser.cjs` |
+| 38 | 9 | `docs/testing/verification.md` |
+| 34 | 0 | `infrastructure/local.ps1` |
+| 0 | 295 | `mvnw` |
+| 0 | 189 | `mvnw.cmd` |
+| 73 | 70 | `pom.xml` |
+| 0 | 69 | `rewards-service/pom.xml` |
+| 92 | 0 | `rewards-service/src/main/java/com/rewardstream/Accounts.java` |
+| 100 | 0 | `rewards-service/src/main/java/com/rewardstream/Commands.java` |
+| 102 | 0 | `rewards-service/src/main/java/com/rewardstream/Delivery.java` |
+| 42 | 0 | `rewards-service/src/main/java/com/rewardstream/Errors.java` |
+| 65 | 0 | `rewards-service/src/main/java/com/rewardstream/History.java` |
+| 75 | 0 | `rewards-service/src/main/java/com/rewardstream/RewardStream.java` |
+| 70 | 0 | `rewards-service/src/main/java/com/rewardstream/Security.java` |
+| 0 | 15 | `rewards-service/src/main/java/com/rewardstream/rewards/RewardsApplication.java` |
+| 0 | 10 | `rewards-service/src/main/java/com/rewardstream/rewards/domain/LedgerEntryType.java` |
+| 0 | 103 | `rewards-service/src/main/java/com/rewardstream/rewards/entity/LedgerEntryEntity.java` |
+| 0 | 79 | `rewards-service/src/main/java/com/rewardstream/rewards/entity/RewardRuleEntity.java` |
+| 0 | 67 | `rewards-service/src/main/java/com/rewardstream/rewards/entity/TransactionProjectionEntity.java` |
+| 0 | 28 | `rewards-service/src/main/java/com/rewardstream/rewards/repository/LedgerRepository.java` |
+| 0 | 22 | `rewards-service/src/main/java/com/rewardstream/rewards/repository/RewardRuleRepository.java` |
+| 0 | 12 | `rewards-service/src/main/java/com/rewardstream/rewards/repository/TransactionProjectionRepository.java` |
+| 15 | 0 | `rewards-service/src/main/resources/application.properties` |
+| 0 | 15 | `rewards-service/src/main/resources/application.yml` |
+| 10 | 0 | `rewards-service/src/main/resources/db/migration/V2__ledger_integrity.sql` |
+| 129 | 0 | `rewards-service/src/main/resources/static/app.js` |
+| 48 | 0 | `rewards-service/src/main/resources/static/index.html` |
+| 28 | 0 | `rewards-service/src/main/resources/static/style.css` |
+| 155 | 0 | `rewards-service/src/test/java/com/rewardstream/ApiTest.java` |
+| 21 | 0 | `rewards-service/src/test/java/com/rewardstream/CommandsTest.java` |
+| 0 | 17 | `rewards-service/src/test/java/com/rewardstream/rewards/PostgresTestcontainersConfig.java` |
+| 0 | 26 | `rewards-service/src/test/java/com/rewardstream/rewards/RewardsApplicationIT.java` |
+| 0 | 28 | `rewards-service/src/test/java/com/rewardstream/rewards/ledger/LedgerEntryTest.java` |
+| 0 | 152 | `rewards-service/src/test/java/com/rewardstream/rewards/repository/RewardsPersistenceIT.java` |
+| 0 | 39 | `shared-contracts/pom.xml` |
+| 0 | 12 | `shared-contracts/src/main/java/com/rewardstream/contracts/EventTypes.java` |
+| 0 | 64 | `shared-contracts/src/main/java/com/rewardstream/contracts/TransactionCreatedV1.java` |
+| 0 | 53 | `shared-contracts/src/test/java/com/rewardstream/contracts/TransactionCreatedV1Test.java` |
+| 0 | 69 | `transaction-service/pom.xml` |
+| 0 | 15 | `transaction-service/src/main/java/com/rewardstream/transaction/TransactionApplication.java` |
+| 0 | 8 | `transaction-service/src/main/java/com/rewardstream/transaction/domain/IllegalStatusTransitionException.java` |
+| 0 | 33 | `transaction-service/src/main/java/com/rewardstream/transaction/domain/TransactionStatus.java` |
+| 0 | 40 | `transaction-service/src/main/java/com/rewardstream/transaction/entity/CustomerEntity.java` |
+| 0 | 39 | `transaction-service/src/main/java/com/rewardstream/transaction/entity/MerchantEntity.java` |
+| 0 | 118 | `transaction-service/src/main/java/com/rewardstream/transaction/entity/TransactionEntity.java` |
+| 0 | 57 | `transaction-service/src/main/java/com/rewardstream/transaction/entity/TransactionIdempotencyEntity.java` |
+| 0 | 6 | `transaction-service/src/main/java/com/rewardstream/transaction/repository/CustomerRepository.java` |
+| 0 | 6 | `transaction-service/src/main/java/com/rewardstream/transaction/repository/MerchantRepository.java` |
+| 0 | 6 | `transaction-service/src/main/java/com/rewardstream/transaction/repository/TransactionIdempotencyRepository.java` |
+| 0 | 19 | `transaction-service/src/main/java/com/rewardstream/transaction/repository/TransactionRepository.java` |
+| 0 | 15 | `transaction-service/src/main/resources/application.yml` |
+| 16 | 0 | `transaction-service/src/main/resources/db/migration/V2__accounts_delivery.sql` |
+| 0 | 17 | `transaction-service/src/test/java/com/rewardstream/transaction/PostgresTestcontainersConfig.java` |
+| 0 | 26 | `transaction-service/src/test/java/com/rewardstream/transaction/TransactionApplicationIT.java` |
+| 0 | 60 | `transaction-service/src/test/java/com/rewardstream/transaction/domain/TransactionStatusTest.java` |
+| 0 | 141 | `transaction-service/src/test/java/com/rewardstream/transaction/repository/TransactionPersistenceIT.java` |

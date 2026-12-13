@@ -4,7 +4,7 @@ A simulated USD rewards system with Java 21, Spring Boot, PostgreSQL 16 and a sa
 
 ## Run locally
 
-Start Docker with Linux containers. Use JDK 21 and Maven 3.9. Run commands from the folder containing pom.xml. On Windows PowerShell the launcher generates independent random secrets in .env on first use, runs Maven verification with Windows certificate trust and starts Compose. It also checks the Maven tools directory on this workstation.
+Start Docker Desktop with Linux containers. Use JDK 21 and the included Maven Wrapper. Run commands from the folder containing pom.xml. On Windows PowerShell the launcher generates independent random secrets in .env on first use, runs Maven verification with Windows certificate trust and starts Compose. The first run needs network access for dependencies.
 
 ```powershell
 .\infrastructure\local.ps1
@@ -22,7 +22,7 @@ if [ ! -e .env ]; then
      esac
    done < .env.example > .env)
 fi
-mvn verify && docker compose --profile app up -d --wait
+sh ./mvnw verify && docker compose --profile app up -d --wait
 ```
 
 Visit [RewardStream](http://localhost:8080) and [health](http://localhost:8080/actuator/health). Change APP_PORT or PG_PORT in .env for host port conflicts. Existing .env files need every placeholder replaced. Keep .env private. Stop with `docker compose --profile app down`. This preserves PostgreSQL data. Compose mounts the packaged jar. After code changes, rebuild and recreate the app container.
@@ -79,7 +79,7 @@ Use GROCERY, FUEL, DINING, TRAVEL or OTHER. Amount is positive with at most two 
 
 ## Verification and scope
 
-Run `mvn verify` with Docker available for JUnit, Mockito and two throwaway PostgreSQL databases. Run `make test-domain` for dependency-free checks. With Python 3.11+ install pytest using `python -m pip install pytest` and run `make test-pipeline`. See [verification](docs/testing/verification.md), [audit](docs/gap-report.md) and [progress](PROJECT_PROGRESS.md).
+Run `.\mvnw.cmd verify` in Windows PowerShell or `sh ./mvnw verify` in Bash with Docker available for JUnit, Mockito and two throwaway PostgreSQL databases. See [Windows and Bash verification](docs/testing/verification.md), [initial audit](docs/gap-report.md) and [progress](PROJECT_PROGRESS.md).
 
 The [offline dataset pipeline](docs/dataset/README.md) uses a separate random PSEUDONYM_HMAC_SECRET of at least 32 characters exported in the shell. Its JSONL output is not imported by the HTTP API. Raw datasets stay untracked. Rotating the secret changes pseudonyms.
 

@@ -4,7 +4,7 @@ test-domain:   ## dependency-free check of the Java reward math (no Maven needed
 test-pipeline: ## Python data pipeline tests
 	cd data-pipeline && python -m pytest -q
 test-db:       ## run migrations and API integration tests in disposable Postgres containers
-	mvn -Dtest=ApiTest test
+	sh ./mvnw -Dtest=ApiTest test
 infra-up:
 	docker compose up -d
 infra-down:
