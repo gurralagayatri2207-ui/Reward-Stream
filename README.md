@@ -1,5 +1,110 @@
 # RewardStream
 
+**Transaction-driven rewards platform | Java 21 · Spring Boot · PostgreSQL**
+
+[![CI](https://github.com/gurralagayatri2207-ui/Reward-Stream/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/gurralagayatri2207-ui/Reward-Stream/actions/workflows/ci.yml) ![Java](https://img.shields.io/badge/Java-21-007396) ![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1) ![Docker](https://img.shields.io/badge/Docker-2496ED)
+
+RewardStream is a locally runnable fintech engineering project that simulates earning and redeeming loyalty points from USD purchases. It demonstrates reliable transaction processing, duplicate prevention, secure customer access and auditable point balances. No real payments or payouts are processed.
+
+[Features](#features) · [Architecture](#system-architecture) · [Tech stack](#technology-stack) · [Quick start](#quick-start) · [Verification](#testing-and-verification) · [Roadmap](#roadmap)
+
+## Features
+
+| Capability | Implementation |
+| --- | --- |
+| Customer experience | Registration, login, purchase history, points balance and redemption history |
+| Admin workflow | Submit synthetic purchases for registered customers |
+| Reward rules | Effective-dated category rules and deterministic point calculation |
+| Reliable delivery | Transactional outbox, polling worker, bounded retries and dead-event state |
+| Financial integrity | Append-only signed ledger, idempotency keys and concurrent balance protection |
+| Security | BCrypt passwords, signed short-lived JWTs, role and ownership checks |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    UI[Customer / Admin UI] --> API[Spring Boot REST API]
+    API --> TX[(Transaction PostgreSQL)]
+    TX --> OUT[Transactional outbox]
+    OUT --> W[Polling worker]
+    W --> RULE[Reward rules]
+    RULE --> RW[(Rewards PostgreSQL)]
+    W --> ACK[Source acknowledgement]
+    ACK --> TX
+    API --> RW
+    RW --> L[Append-only ledger]
+```
+
+One Spring Boot runtime hosts the API and worker. The transaction and rewards databases have separate responsibilities and Flyway migrations. Delivery is at least once; uniqueness constraints and consumer receipts prevent repeated credits. The worker acknowledges a source event after the rewards transaction commits.
+
+## Engineering highlights
+
+- Atomic purchase, idempotency and outbox creation.
+- PostgreSQL advisory locks serialize balance mutations per customer.
+- Row locking and bounded retries support recoverable delivery.
+- Separate source and rewards database transactions with explicit replay handling.
+- Customer-scoped histories and administrator-only purchase submission.
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Backend | Java 21, Spring Boot, Spring Security, JDBC, REST |
+| Data | PostgreSQL 16, Flyway |
+| Frontend | HTML, CSS, JavaScript |
+| Delivery | Maven Wrapper, Docker Compose, GitHub Actions |
+| Testing | JUnit, Mockito, PostgreSQL integration tests |
+
+Kafka and Redis are optional infrastructure placeholders, not active runtime dependencies.
+
+## Quick start
+
+Prerequisites: JDK 21 and Docker Desktop (Linux containers).
+
+```powershell
+.\infrastructure\local.ps1
+```
+
+The Windows launcher generates local secrets on first use, verifies the Maven build and starts Compose. Open [the application](http://localhost:8080) or [health endpoint](http://localhost:8080/actuator/health). For Linux/macOS and secret setup, expand the reference below.
+
+Demo: register a customer, sign in separately as the configured admin, submit a unique $10.25 grocery purchase, then refresh the customer balance. It earns 20 points; redeeming five leaves 15.
+
+## Repository structure
+
+```text
+Reward-Stream/
+├── rewards-service/      # Java runtime, API, UI, reward rules and tests
+├── transaction-service/  # Transaction database migrations
+├── data-pipeline/        # Offline synthetic dataset preprocessing
+├── infrastructure/       # Local launch and database setup
+├── docs/                 # Architecture decisions, audits and verification
+├── .github/workflows/    # Continuous integration
+├── compose.yaml
+└── pom.xml
+```
+
+## Testing and verification
+
+Run `./mvnw.cmd verify` on Windows or `sh ./mvnw verify` on Linux/macOS with Docker available. Tests cover rewards math, authorization, database constraints, replay and concurrent spending. See the [verification guide](docs/testing/verification.md), [engineering audit](docs/final-audit.md) and [CI history](https://github.com/gurralagayatri2207-ui/Reward-Stream/actions).
+
+## Roadmap
+
+| Status | Scope |
+| --- | --- |
+| Implemented | Local rewards workflow, API, UI, database migrations, outbox and automated tests |
+| Planned | Automated reconciliation, operational alerts, secret rotation, load testing and deployment |
+| Optional | Kafka delivery, Redis caching and dataset-to-API ingestion |
+| Out of scope today | Real payments, refunds and external redemption fulfillment |
+
+## Documentation
+
+[Architecture decision](docs/adr/0001-immutable-ledger-and-outbox.md) · [Dataset pipeline](docs/dataset/README.md) · [Project progress](PROJECT_PROGRESS.md) · [Verification](docs/testing/verification.md) · [License](LICENSE)
+
+## Detailed setup and API reference
+
+<details>
+<summary>Expand the original operational guide, API contracts, migration notes and limitations</summary>
+
 A simulated USD rewards system with Java 21, Spring Boot, PostgreSQL 16 and a same-origin browser UI. It handles synthetic purchases and point debits. It does not process payments or fulfill real-world redemptions.
 
 ## Run locally
@@ -84,3 +189,5 @@ Run `.\mvnw.cmd verify` in Windows PowerShell or `sh ./mvnw verify` in Bash with
 The [offline dataset pipeline](docs/dataset/README.md) uses a separate random PSEUDONYM_HMAC_SECRET of at least 32 characters exported in the shell. Its JSONL output is not imported by the HTTP API. Raw datasets stay untracked. Rotating the secret changes pseudonyms.
 
 Before real use, add HTTPS termination, dedicated least-privilege migration and runtime identities, secret rotation, login throttling, token revocation, monitoring, backup and restore drills, and reconciliation operations. Refunds, customer lifecycle administration and external payout fulfillment are outside this implementation. Console logs use ECS JSON. Health exposes status only.
+
+</details>
