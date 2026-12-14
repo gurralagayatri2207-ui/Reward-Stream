@@ -8,6 +8,39 @@ RewardStream is a locally runnable fintech engineering project that simulates ea
 
 [Features](#features) · [Architecture](#system-architecture) · [Tech stack](#technology-stack) · [Quick start](#quick-start) · [Verification](#testing-and-verification) · [Roadmap](#roadmap)
 
+## Application Demo
+
+Seven synthetic purchases earned 1,844 points. The member can review each credit and choose how many points to redeem.
+
+![Member dashboard and points ledger](docs/screenshots/member-dashboard.png)
+
+<details>
+<summary>Purchase history</summary>
+
+Each purchase shows the merchant, amount and reward processing status.
+
+![Purchase history](docs/screenshots/purchase-history.png)
+
+</details>
+
+<details>
+<summary>Redemption confirmation</summary>
+
+Redeeming 250 points leaves 1,594 available. The ledger records the debit alongside earlier credits.
+
+![Redemption confirmation](docs/screenshots/redemption.png)
+
+</details>
+
+<details>
+<summary>Admin purchase submission</summary>
+
+An administrator enters a customer ID, order reference, merchant, amount and category to record a purchase.
+
+![Admin purchase submission](docs/screenshots/admin-purchase.png)
+
+</details>
+
 ## Features
 
 | Capability | Implementation |
